@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  postgres-db:
+    image: postgres:15-alpine
+    container_name: core-postgres
+    environment:
+      POSTGRES_DB: core_secure_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_secure_password_2026
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./core-db-tier3/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql
+      - ./core-db-tier3/genesis_data.sql:/docker-entrypoint-initdb.d/2-genesis_data.sql
+
+  api-tier2:
+    image: node:18-alpine
+    container_name: core-api-tier2
+    working_dir: /app
+    volumes:
+      - ./core-api-tier2:/app
+    ports:
+      - "4000:4000"
+    environment:
+      - DB_HOST=postgres-db
+    command: sh -c "npm install && npm run start"
+    depends_on:
+      - postgres-db
+
+  web-tier1:
+    image: node:18-alpine
+    container_name: core-web-tier1
+    working_dir: /app
+    volumes:
+      - ./core-web-tier1:/app
+    ports:
+      - "3000:3000"
+    command: sh -c "npm install && npm run dev"
+    depends_on:
+      - api-tier2
